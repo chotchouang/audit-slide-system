@@ -24,7 +24,7 @@ st.set_page_config(
 )
 
 DEFAULT_SHEET_URL = (
-    "https://docs.google.com/spreadsheets/d/1hZUsRBaCN0neodH9Ft08lkhNsB4vTp2U/edit?gid=298703508#gid=298703508"
+    "https://docs.google.com/spreadsheets/d/1rdsFKUVCz3O9v3RSe6E_B6lE9zSUA8TT3e_UprNLMcE/edit?gid=298703508#gid=298703508"
 )
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_TEMPLATE_PATH = BASE_DIR / "templates" / "Audit_Present_Soft_Corporate_V2_Prompt(2).pptx"
