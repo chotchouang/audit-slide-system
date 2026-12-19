@@ -138,19 +138,12 @@ def _find_row_by_label(ws, keyword: str, start_row: int = 1, end_row: Optional[i
 
 
 def list_available_months(source: bytes | str) -> Tuple[List[str], Optional[str]]:
-    """Return (available YYYY-MM list, default selected YYYY-MM from 00 ตั้งค่ารายงาน!B5)."""
+    """Return all months (YYYY-MM) from 01 Product-Day header plus default selected month from 00 ตั้งค่ารายงาน!B5."""
     wb = openpyxl.load_workbook(io.BytesIO(source) if isinstance(source, bytes) else source, data_only=True)
     default_ym = _to_ym(wb["00 ตั้งค่ารายงาน"]["B5"].value)
     ws_p = wb["01 Product-Day"]
-    hdr_p, col_map = _find_month_header(ws_p, default_row=5)
-    off_p = hdr_p - 5
-    tot_row = _find_row_by_label(ws_p, "รวม 3 ประเภท", hdr_p + 1, hdr_p + 10) or (9 + off_p)
-    months = []
-    for ym, c in col_map.items():
-        if _num(ws_p.cell(tot_row, c).value) > 0 or ym == default_ym:
-            months.append(ym)
-    if not months:
-        months = list(col_map.keys())
+    _, col_map = _find_month_header(ws_p, default_row=5)
+    months = list(col_map.keys())
     return months, default_ym or (months[-1] if months else None)
 
 
