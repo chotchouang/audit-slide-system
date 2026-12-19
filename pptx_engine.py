@@ -711,29 +711,15 @@ def _update_slide_16(slide, data: Dict[str, Any]) -> None:
     if t134:
         set_text_preserve(t134, comp["mom"]["pct_text"])
 
-    # Update 12-month value text labels (matching month order ม.ค..ธ.ค.)
-    # Top chart value shapes are at y in [2.1..3.35] and bottom chart at y in [4.3..5.55]
-    # Find them cleanly by x-column (12 columns starting around x=3.56, step=0.752)
-    def _update_12m_labels(values: List[Optional[float]], y_min_in: float, y_max_in: float) -> None:
-        cands = []
-        for sh in slide.shapes:
-            if not sh.has_text_frame:
-                continue
-            x_in = sh.left / 914400.0
-            y_in = sh.top / 914400.0
-            w_in = sh.width / 914400.0
-            if 3.4 <= x_in <= 12.1 and y_min_in <= y_in <= y_max_in and 0.6 <= w_in <= 0.85:
-                txt = sh.text.strip()
-                # Exclude Thai month abbreviations (ม.ค., ก.พ., ...)
-                if "." not in txt:
-                    cands.append((x_in, sh))
-        cands.sort(key=lambda t: t[0])
-        for idx, (_, sh) in enumerate(cands[:12]):
-            val = values[idx] if idx < len(values) else None
-            set_text_preserve(sh, fmt_int(val) if val is not None else "—")
-
-    _update_12m_labels(comp["months_curr"], 2.15, 3.35)
-    _update_12m_labels(comp["months_back"], 4.30, 5.55)
+    # Update 12-month value text labels using exact Text shape indices (never touching line connectors)
+    curr_indices = [27, 31, 35, 39, 43, 47, 51, 55, 59, 63, 65, 67]
+    back_indices = [88, 92, 96, 100, 104, 108, 112, 116, 120, 124, 126, 128]
+    for idx, sh_i in enumerate(curr_indices):
+        val = comp["months_curr"][idx] if idx < len(comp["months_curr"]) else None
+        set_text_preserve(slide.shapes[sh_i], fmt_int(val) if val is not None else "—")
+    for idx, sh_i in enumerate(back_indices):
+        val = comp["months_back"][idx] if idx < len(comp["months_back"]) else None
+        set_text_preserve(slide.shapes[sh_i], fmt_int(val) if val is not None else "—")
 
 
 def _update_slide_18(slide, data: Dict[str, Any]) -> None:
@@ -755,7 +741,7 @@ def _update_slide_18(slide, data: Dict[str, Any]) -> None:
     date_cells = []
     fail_cells = []
     for sh in slide.shapes:
-        if not sh.has_text_frame:
+        if not sh.has_text_frame or not sh.text.strip():
             continue
         x_in = sh.left / 914400.0
         y_in = sh.top / 914400.0
