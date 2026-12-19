@@ -111,16 +111,43 @@ def _month_col_map(ws, header_row: int = 5) -> Dict[str, int]:
     return mapping
 
 
+def _find_month_header(ws, default_row: int = 5, max_scan: int = 15) -> Tuple[int, Dict[str, int]]:
+    """Auto-detect the first row containing month headers (YYYY-MM) so inserted top rows never break parsing."""
+    best = _month_col_map(ws, default_row)
+    if best:
+        return default_row, best
+    for r in range(1, min(max_scan, ws.max_row) + 1):
+        m = _month_col_map(ws, r)
+        if len(m) >= 2:
+            return r, m
+    for r in range(1, min(max_scan, ws.max_row) + 1):
+        m = _month_col_map(ws, r)
+        if m:
+            return r, m
+    return default_row, {}
+
+
+def _find_row_by_label(ws, keyword: str, start_row: int = 1, end_row: Optional[int] = None) -> Optional[int]:
+    """Find the first row whose column A contains keyword."""
+    last = min(end_row or ws.max_row, ws.max_row)
+    for r in range(start_row, last + 1):
+        val = str(ws.cell(r, 1).value or "").strip()
+        if keyword in val:
+            return r
+    return None
+
+
 def list_available_months(source: bytes | str) -> Tuple[List[str], Optional[str]]:
     """Return (available YYYY-MM list, default selected YYYY-MM from 00 ตั้งค่ารายงาน!B5)."""
     wb = openpyxl.load_workbook(io.BytesIO(source) if isinstance(source, bytes) else source, data_only=True)
     default_ym = _to_ym(wb["00 ตั้งค่ารายงาน"]["B5"].value)
-    col_map = _month_col_map(wb["01 Product-Day"], header_row=5)
-    # Keep months that have at least some data in Product-Day, or include default_ym
     ws_p = wb["01 Product-Day"]
+    hdr_p, col_map = _find_month_header(ws_p, default_row=5)
+    off_p = hdr_p - 5
+    tot_row = _find_row_by_label(ws_p, "รวม 3 ประเภท", hdr_p + 1, hdr_p + 10) or (9 + off_p)
     months = []
     for ym, c in col_map.items():
-        if _num(ws_p.cell(9, c).value) > 0 or ym == default_ym:
+        if _num(ws_p.cell(tot_row, c).value) > 0 or ym == default_ym:
             months.append(ym)
     if not months:
         months = list(col_map.keys())
@@ -145,16 +172,24 @@ def load_report_data(source: bytes | str, target_ym: Optional[str] = None) -> Di
 
     # --- 01 Product-Day ---
     ws1 = wb["01 Product-Day"]
-    m1 = _month_col_map(ws1, header_row=5)
+    h1, m1 = _find_month_header(ws1, default_row=5)
+    off1 = h1 - 5
     c1 = m1.get(selected_ym)
 
     def _p1(row: int, ym: str) -> float:
         col = m1.get(ym)
         return _num(ws1.cell(row, col).value) if col else 0.0
 
+    daily_start = 19 + off1
+    for r_scan in range(h1 + 10, min(h1 + 25, ws1.max_row) + 1):
+        v_day = ws1.cell(r_scan, 1).value
+        if v_day in (1, 1.0, "1", "1.0"):
+            daily_start = r_scan
+            break
+
     daily_vals: List[int] = []
     if c1:
-        for r in range(19, 50):
+        for r in range(daily_start, daily_start + 31):
             day_label = ws1.cell(r, 1).value
             if day_label is None or not str(day_label).replace(".", "").isdigit():
                 break
@@ -164,14 +199,22 @@ def load_report_data(source: bytes | str, target_ym: Optional[str] = None) -> Di
     if not daily_vals:
         daily_vals = [0] * 30
 
-    p1_total = int(round(_p1(9, selected_ym)))
-    p1_class = int(round(_p1(6, selected_ym)))
-    p1_hq = int(round(_p1(7, selected_ym)))
-    p1_exempt = int(round(_p1(8, selected_ym)))
-    p1_prev_work = int(round(_p1(12, selected_ym)))
-    p1_curr_work = int(round(_p1(13, selected_ym)))
-    p1_status = str(ws1.cell(15, c1).value or "รอข้อมูล") if c1 else "รอข้อมูล"
-    p1_3m = [int(round(_p1(9, ym))) for ym in three_months]
+    p1_class_row = _find_row_by_label(ws1, "Class ไม่ตรง", h1 + 1, h1 + 6) or (6 + off1)
+    p1_hq_row = _find_row_by_label(ws1, "HQ สูญหาย", h1 + 1, h1 + 6) or (7 + off1)
+    p1_ex_row = _find_row_by_label(ws1, "รถยกเว้น", h1 + 1, h1 + 6) or (8 + off1)
+    p1_tot_row = _find_row_by_label(ws1, "รวม 3 ประเภท", h1 + 1, h1 + 8) or (9 + off1)
+    p1_prev_row = _find_row_by_label(ws1, "งานของเดือนก่อนหน้า", h1 + 5, h1 + 14) or (12 + off1)
+    p1_curr_row = _find_row_by_label(ws1, "งานของเดือนปัจจุบัน", h1 + 5, h1 + 14) or (13 + off1)
+    p1_stat_row = _find_row_by_label(ws1, "ตรวจสอบ", h1 + 5, h1 + 16) or (15 + off1)
+
+    p1_total = int(round(_p1(p1_tot_row, selected_ym)))
+    p1_class = int(round(_p1(p1_class_row, selected_ym)))
+    p1_hq = int(round(_p1(p1_hq_row, selected_ym)))
+    p1_exempt = int(round(_p1(p1_ex_row, selected_ym)))
+    p1_prev_work = int(round(_p1(p1_prev_row, selected_ym)))
+    p1_curr_work = int(round(_p1(p1_curr_row, selected_ym)))
+    p1_status = str(ws1.cell(p1_stat_row, c1).value or "รอข้อมูล") if c1 else "รอข้อมูล"
+    p1_3m = [int(round(_p1(p1_tot_row, ym))) for ym in three_months]
     nonzero_daily = [v for v in daily_vals if v > 0] or [0]
     p1_avg = round(p1_total / max(len(daily_vals), 1))
     p1_min = min(nonzero_daily)
@@ -179,51 +222,57 @@ def load_report_data(source: bytes | str, target_ym: Optional[str] = None) -> Di
 
     # --- 02 Class ไม่ตรง ---
     ws2 = wb["02 Class ไม่ตรง"]
-    m2 = _month_col_map(ws2, header_row=5)
+    h2, m2 = _find_month_header(ws2, default_row=5)
+    off2 = h2 - 5
     c2 = m2.get(selected_ym)
 
     def _c2(row: int) -> int:
         return int(round(_num(ws2.cell(row, c2).value))) if c2 else 0
 
     c2_r2_r7 = [
-        ("R2 ไม่ติดแผ่นป้าย", _c2(6)),
-        ("R3 เลือนลาง", _c2(7)),
-        ("R4 มีสิ่งบดบัง", _c2(8)),
-        ("R5 ดัดแปลง", _c2(9)),
-        ("R6 รถไม่ให้ใช้ทาง", _c2(10)),
-        ("R7 Txn ซ้ำ / คล่อมเลน", _c2(11)),
+        ("R2 ไม่ติดแผ่นป้าย", _c2(6 + off2)),
+        ("R3 เลือนลาง", _c2(7 + off2)),
+        ("R4 มีสิ่งบดบัง", _c2(8 + off2)),
+        ("R5 ดัดแปลง", _c2(9 + off2)),
+        ("R6 รถไม่ให้ใช้ทาง", _c2(10 + off2)),
+        ("R7 Txn ซ้ำ / คล่อมเลน", _c2(11 + off2)),
     ]
     c2_others = [
-        ("ป้ายแดง", _c2(13)),
-        ("TC/QC", _c2(14)),
-        ("เพื่อขาย/ซ่อม", _c2(15)),
-        ("ตำรวจ", _c2(16)),
-        ("ฑูต", _c2(17)),
+        ("ป้ายแดง", _c2(13 + off2)),
+        ("TC/QC", _c2(14 + off2)),
+        ("เพื่อขาย/ซ่อม", _c2(15 + off2)),
+        ("ตำรวจ", _c2(16 + off2)),
+        ("ฑูต", _c2(17 + off2)),
     ]
-    c2_non_member = _c2(19)
-    c2_member = _c2(20)
+    c2_non_member = _c2(19 + off2)
+    c2_member = _c2(20 + off2)
     c2_mem_tot = c2_non_member + c2_member
     c2_non_pct = (c2_non_member / c2_mem_tot * 100.0) if c2_mem_tot > 0 else 0.0
     c2_mem_pct = (c2_member / c2_mem_tot * 100.0) if c2_mem_tot > 0 else 0.0
-    c2_3m = [int(round(_p1(6, ym))) for ym in three_months]
+    c2_3m = [int(round(_p1(p1_class_row, ym))) for ym in three_months]
     c2_total = p1_class
-    c2_status = str(ws2.cell(24, c2).value or ("ยอดตรง" if c2_total > 0 else "รอข้อมูล")) if c2 else "รอข้อมูล"
+    c2_stat_row = _find_row_by_label(ws2, "ตรวจสอบ", h2 + 10, ws2.max_row) or (23 + off2)
+    c2_status = str(ws2.cell(c2_stat_row, c2).value or ("ยอดตรง" if c2_total > 0 else "รอข้อมูล")) if c2 else "รอข้อมูล"
 
     # --- 03 HQ สูญหาย ---
     ws3 = wb["03 HQ สูญหาย"]
-    m3 = _month_col_map(ws3, header_row=5)
+    h3, m3 = _find_month_header(ws3, default_row=5)
+    off3 = h3 - 5
     c3 = m3.get(selected_ym)
-    hq_found = [int(round(_num(ws3.cell(6, m3[ym]).value))) if ym in m3 else 0 for ym in three_months]
-    hq_not_found = [int(round(_num(ws3.cell(7, m3[ym]).value))) if ym in m3 else 0 for ym in three_months]
+    hq_found = [int(round(_num(ws3.cell(6 + off3, m3[ym]).value))) if ym in m3 else 0 for ym in three_months]
+    hq_not_found = [int(round(_num(ws3.cell(7 + off3, m3[ym]).value))) if ym in m3 else 0 for ym in three_months]
     hq_totals = [hq_found[i] + hq_not_found[i] for i in range(3)]
-    hq_status = str(ws3.cell(10, c3).value or "รอข้อมูล") if c3 else "รอข้อมูล"
+    hq_stat_row = _find_row_by_label(ws3, "ตรวจสอบ", h3 + 1, ws3.max_row) or (10 + off3)
+    hq_status = str(ws3.cell(hq_stat_row, c3).value or "รอข้อมูล") if c3 else "รอข้อมูล"
 
     # --- 04 รถยกเว้น ---
     ws4 = wb["04 รถยกเว้น"]
-    m4 = _month_col_map(ws4, header_row=5)
+    h4, m4 = _find_month_header(ws4, default_row=5)
+    off4 = h4 - 5
     c4 = m4.get(selected_ym)
+    ex_sum_row = _find_row_by_label(ws4, "จำนวนรายการรวม", h4 + 1, ws4.max_row) or (17 + off4)
     raw_ex_items = []
-    for r in range(6, 17):
+    for r in range(h4 + 1, ex_sum_row):
         lbl = str(ws4.cell(r, 1).value or "").strip()
         if not lbl or "รวม" in lbl:
             continue
@@ -231,28 +280,32 @@ def load_report_data(source: bytes | str, target_ym: Optional[str] = None) -> Di
         if val > 0:
             raw_ex_items.append((lbl, val))
     ex_items = sorted(raw_ex_items, key=lambda kv: -kv[1])
-    ex_3m = [int(round(_p1(8, ym))) for ym in three_months]
+    ex_3m = [int(round(_p1(p1_ex_row, ym))) for ym in three_months]
     ex_total = p1_exempt
-    ex_status = str(ws4.cell(19, c4).value or "รอข้อมูล") if c4 else "รอข้อมูล"
+    ex_stat_row = _find_row_by_label(ws4, "ตรวจสอบ", h4 + 1, ws4.max_row) or (19 + off4)
+    ex_status = str(ws4.cell(ex_stat_row, c4).value or "รอข้อมูล") if c4 else "รอข้อมูล"
 
     # --- 05 Dispute ---
     ws5 = wb["05 Dispute"]
-    m5 = _month_col_map(ws5, header_row=5)
+    h5, m5 = _find_month_header(ws5, default_row=5)
+    off5 = h5 - 5
     c5 = m5.get(selected_ym)
-    disp_normal = [int(round(_num(ws5.cell(6, m5[ym]).value))) if ym in m5 else 0 for ym in three_months]
-    disp_exempt = [int(round(_num(ws5.cell(7, m5[ym]).value))) if ym in m5 else 0 for ym in three_months]
+    disp_normal = [int(round(_num(ws5.cell(6 + off5, m5[ym]).value))) if ym in m5 else 0 for ym in three_months]
+    disp_exempt = [int(round(_num(ws5.cell(7 + off5, m5[ym]).value))) if ym in m5 else 0 for ym in three_months]
     disp_totals = [disp_normal[i] + disp_exempt[i] for i in range(3)]
     disp_status = "พร้อม" if disp_totals[2] > 0 else "รอข้อมูล"
 
     # --- 06 TXN Manual ---
     ws6 = wb["06 TXN Manual"]
-    m6 = _month_col_map(ws6, header_row=5)
+    h6, m6 = _find_month_header(ws6, default_row=5)
+    off6 = h6 - 5
     c6 = m6.get(selected_ym)
-    txn_lost = [int(round(_num(ws6.cell(6, m6[ym]).value))) if ym in m6 else 0 for ym in three_months]
-    txn_wrong = [int(round(_num(ws6.cell(7, m6[ym]).value))) if ym in m6 else 0 for ym in three_months]
-    txn_tow = [int(round(_num(ws6.cell(8, m6[ym]).value))) if ym in m6 else 0 for ym in three_months]
+    txn_lost = [int(round(_num(ws6.cell(6 + off6, m6[ym]).value))) if ym in m6 else 0 for ym in three_months]
+    txn_wrong = [int(round(_num(ws6.cell(7 + off6, m6[ym]).value))) if ym in m6 else 0 for ym in three_months]
+    txn_tow = [int(round(_num(ws6.cell(8 + off6, m6[ym]).value))) if ym in m6 else 0 for ym in three_months]
     txn_totals = [txn_lost[i] + txn_wrong[i] + txn_tow[i] for i in range(3)]
-    txn_status = str(ws6.cell(10, c6).value or "รอข้อมูล") if c6 else "รอข้อมูล"
+    txn_stat_row = _find_row_by_label(ws6, "ตรวจสอบ", h6 + 1, ws6.max_row) or (10 + off6)
+    txn_status = str(ws6.cell(txn_stat_row, c6).value or "รอข้อมูล") if c6 else "รอข้อมูล"
 
     # --- 07 ชดเชยส่วนต่าง ---
     ws7 = wb["07 ชดเชยส่วนต่าง"]
