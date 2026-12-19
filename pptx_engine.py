@@ -8,6 +8,7 @@ Updates Audit_Present_Soft_Corporate_V2_Prompt(2).pptx in-place:
 """
 from __future__ import annotations
 
+import copy
 import io
 import math
 from pathlib import Path
@@ -15,7 +16,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE_TYPE
-from pptx.util import Inches
+from pptx.util import Inches, Pt
+from pptx.enum.text import PP_ALIGN
 
 NS_SVG = "{http://schemas.microsoft.com/office/drawing/2016/SVG/main}svgBlip"
 NS_REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed"
@@ -105,7 +107,9 @@ def nice_axis(max_val: float, intervals: int) -> Tuple[float, List[int]]:
             break
     else:
         step = 10 * mag
-    step_int = max(1, int(round(step)))
+    step_int = max(1, int(math.ceil(step)))
+    while step_int * intervals < max_val:
+        step_int += 1
     y_max = float(step_int * intervals)
     ticks = [i * step_int for i in range(intervals + 1)]
     return y_max, ticks
@@ -552,12 +556,53 @@ def _update_slide_10(slide, data: Dict[str, Any]) -> None:
     set_text_preserve(slide.shapes[2], f"รถยกเว้น {data['month_full']}")
     set_text_preserve(slide.shapes[16], fmt_int(ex["total"]))
 
-    # 6 category cards: (18,19), (21,22), (24,25), (27,28), (30,31), (33,34)
-    for idx, (name, val) in enumerate(ex["items"][:6]):
-        set_text_preserve(slide.shapes[18 + idx * 3], str(name))
-        set_text_preserve(slide.shapes[19 + idx * 3], fmt_int(val))
+    # Dynamic exempt vehicle cards (show ONLY items with value > 0; auto-fit 1..12 items cleanly)
+    active_items = [(str(n).strip(), int(v)) for n, v in ex["items"] if str(n).strip() and int(v) > 0]
+    if len(active_items) > 12:
+        other_sum = sum(v for _, v in active_items[11:])
+        active_items = active_items[:11] + [(f"อื่น ๆ ({len(active_items) - 11} ประเภท)", other_sum)]
 
-    # 3m chart ([35..41] Y-axis 6 intervals, [42] SVG, [43..45] X-labels, [46..48] data labels)
+    # Existing 6 template card triplets: (bg, label, value)
+    triplets = [
+        (slide.shapes[17 + k * 3], slide.shapes[18 + k * 3], slide.shapes[19 + k * 3])
+        for k in range(6)
+    ]
+
+    # Helper to clone a template card triplet with unique OOXML cNvPr IDs
+    def _max_shape_id() -> int:
+        mx = 100
+        for el in slide.shapes._spTree.iter():
+            sid = el.get("id")
+            if sid and sid.isdigit():
+                mx = max(mx, int(sid))
+        return mx
+
+    def _clone_triplet(next_id: int):
+        spTree = slide.shapes._spTree
+        clones = []
+        for orig_sh in triplets[0]:
+            el = copy.deepcopy(orig_sh._element)
+            cNvPr = el.find(".//{http://schemas.openxmlformats.org/presentationml/2006/main}cNvPr")
+            if cNvPr is not None:
+                next_id += 1
+                cNvPr.set("id", str(next_id))
+                cNvPr.set("name", f"ExemptDyn_{next_id}")
+            spTree.append(el)
+            clones.append(slide.shapes[-1])
+        return tuple(clones), next_id
+
+    def _set_font_size(sh, pt_val: float, align=None) -> None:
+        if not sh.has_text_frame:
+            return
+        for p in sh.text_frame.paragraphs:
+            if align is not None:
+                p.alignment = align
+            for r in p.runs:
+                r.font.size = Pt(pt_val)
+
+    n_items = len(active_items)
+
+    # First handle 3-month chart BEFORE removing/adding card shapes so indices 35..53 stay intact!
     m3 = ex["three_months"]
     y_max, ticks = nice_axis(max(m3) if m3 else 18, 6)
     for k, tick in enumerate(ticks):
@@ -586,6 +631,79 @@ def _update_slide_10(slide, data: Dict[str, Any]) -> None:
 
     set_text_preserve(slide.shapes[52], ex["mom"]["label"])
     set_text_preserve(slide.shapes[53], ex["mom"]["pct_text"])
+
+    # Now arrange cards cleanly without affecting any downstream indices
+    if n_items <= 6:
+        # Keep exact original 2x3 template geometry for active items; remove unused cards
+        for idx, (name, val) in enumerate(active_items):
+            _, lbl_sh, val_sh = triplets[idx]
+            set_text_preserve(lbl_sh, name)
+            set_text_preserve(val_sh, fmt_int(val))
+        for idx in range(n_items, 6):
+            for sh in triplets[idx]:
+                parent = sh._element.getparent()
+                if parent is not None:
+                    parent.remove(sh._element)
+        return
+
+    # Need 7..12 cards: clone extra triplets from Card 0
+    next_id = _max_shape_id()
+    all_triplets = list(triplets)
+    while len(all_triplets) < n_items:
+        new_trip, next_id = _clone_triplet(next_id)
+        all_triplets.append(new_trip)
+
+    x0, y0 = 0.68, 3.49
+    zone_w, zone_h = 7.43, 3.02
+    cols = 3
+    rows = 3 if n_items <= 9 else 4
+    gap_x = 0.14
+    gap_y = 0.13 if rows == 3 else 0.10
+    card_w = (zone_w - gap_x * (cols - 1)) / cols
+    card_h = (zone_h - gap_y * (rows - 1)) / rows
+
+    for idx, (name, val) in enumerate(active_items):
+        r = idx // cols
+        c = idx % cols
+        cx = x0 + c * (card_w + gap_x)
+        cy = y0 + r * (card_h + gap_y)
+        bg_sh, lbl_sh, val_sh = all_triplets[idx]
+
+        bg_sh.left = int(Inches(cx))
+        bg_sh.top = int(Inches(cy))
+        bg_sh.width = int(Inches(card_w))
+        bg_sh.height = int(Inches(card_h))
+
+        set_text_preserve(lbl_sh, name)
+        set_text_preserve(val_sh, fmt_int(val))
+
+        if rows == 3:
+            # 3x3 vertical card (same 0.92" height as template)
+            lbl_sh.left = int(Inches(cx + 0.14))
+            lbl_sh.top = int(Inches(cy + 0.10))
+            lbl_sh.width = int(Inches(card_w - 0.28))
+            lbl_sh.height = int(Inches(0.30))
+            _set_font_size(lbl_sh, 11.5)
+
+            val_sh.left = int(Inches(cx + 0.14))
+            val_sh.top = int(Inches(cy + 0.42))
+            val_sh.width = int(Inches(card_w - 0.28))
+            val_sh.height = int(Inches(0.42))
+            _set_font_size(val_sh, 23.0)
+        else:
+            # 3x4 compact horizontal card (name left, bold value right — zero vertical clip)
+            lbl_sh.left = int(Inches(cx + 0.13))
+            lbl_sh.top = int(Inches(cy + 0.18))
+            lbl_sh.width = int(Inches(card_w - 0.86))
+            lbl_sh.height = int(Inches(0.32))
+            _set_font_size(lbl_sh, 10.5)
+
+            val_sh.left = int(Inches(cx + card_w - 0.72))
+            val_sh.top = int(Inches(cy + 0.13))
+            val_sh.width = int(Inches(0.59))
+            val_sh.height = int(Inches(0.42))
+            _set_font_size(val_sh, 19.0, align=PP_ALIGN.RIGHT)
+    return
 
 
 def _update_slide_12(slide, data: Dict[str, Any]) -> None:

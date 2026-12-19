@@ -222,10 +222,15 @@ def load_report_data(source: bytes | str, target_ym: Optional[str] = None) -> Di
     ws4 = wb["04 รถยกเว้น"]
     m4 = _month_col_map(ws4, header_row=5)
     c4 = m4.get(selected_ym)
-    ex_items = [
-        (str(ws4.cell(r, 1).value or ""), int(round(_num(ws4.cell(r, c4).value))) if c4 else 0)
-        for r in range(6, 12)
-    ]
+    raw_ex_items = []
+    for r in range(6, 17):
+        lbl = str(ws4.cell(r, 1).value or "").strip()
+        if not lbl or "รวม" in lbl:
+            continue
+        val = int(round(_num(ws4.cell(r, c4).value))) if c4 else 0
+        if val > 0:
+            raw_ex_items.append((lbl, val))
+    ex_items = sorted(raw_ex_items, key=lambda kv: -kv[1])
     ex_3m = [int(round(_p1(8, ym))) for ym in three_months]
     ex_total = p1_exempt
     ex_status = str(ws4.cell(19, c4).value or "รอข้อมูล") if c4 else "รอข้อมูล"
