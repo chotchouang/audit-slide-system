@@ -711,15 +711,41 @@ def _update_slide_16(slide, data: Dict[str, Any]) -> None:
     if t134:
         set_text_preserve(t134, comp["mom"]["pct_text"])
 
-    # Update 12-month value text labels using exact Text shape indices (never touching line connectors)
-    curr_indices = [27, 31, 35, 39, 43, 47, 51, 55, 59, 63, 65, 67]
-    back_indices = [88, 92, 96, 100, 104, 108, 112, 116, 120, 124, 126, 128]
-    for idx, sh_i in enumerate(curr_indices):
-        val = comp["months_curr"][idx] if idx < len(comp["months_curr"]) else None
-        set_text_preserve(slide.shapes[sh_i], fmt_int(val) if val is not None else "—")
-    for idx, sh_i in enumerate(back_indices):
-        val = comp["months_back"][idx] if idx < len(comp["months_back"]) else None
-        set_text_preserve(slide.shapes[sh_i], fmt_int(val) if val is not None else "—")
+    # Update 12-month labels AND hide dots/lines for any month without data (or after selected month)
+    curr_lbls = [27, 31, 35, 39, 43, 47, 51, 55, 59, 63, 65, 67]
+    curr_dots = [26, 30, 34, 38, 42, 46, 50, 54, 58, 62, None, None]
+    curr_lines = [None, 29, 33, 37, 41, 45, 49, 53, 57, 61, None, None]
+
+    back_lbls = [88, 92, 96, 100, 104, 108, 112, 116, 120, 124, 126, 128]
+    back_dots = [87, 91, 95, 99, 103, 107, 111, 115, 119, 123, None, None]
+    back_lines = [None, 90, 94, 98, 102, 106, 110, 114, 118, 122, None, None]
+
+    to_remove = []
+
+    def _apply_series(values, lbls, dots, lines, dash_y_in: float) -> None:
+        for idx, sh_i in enumerate(lbls):
+            val = values[idx] if idx < len(values) else None
+            lbl_sh = slide.shapes[sh_i]
+            if val is None:
+                set_text_preserve(lbl_sh, "—")
+                lbl_sh.top = int(Inches(dash_y_in))
+                if dots[idx] is not None:
+                    to_remove.append(slide.shapes[dots[idx]]._element)
+                if lines[idx] is not None:
+                    to_remove.append(slide.shapes[lines[idx]]._element)
+                # Also remove outgoing line to next month if this month is missing
+                if idx + 1 < len(lines) and lines[idx + 1] is not None:
+                    to_remove.append(slide.shapes[lines[idx + 1]]._element)
+            else:
+                set_text_preserve(lbl_sh, fmt_int(val))
+
+    _apply_series(comp["months_curr"], curr_lbls, curr_dots, curr_lines, 3.12)
+    _apply_series(comp["months_back"], back_lbls, back_dots, back_lines, 5.31)
+
+    for el in set(to_remove):
+        parent = el.getparent()
+        if parent is not None:
+            parent.remove(el)
 
 
 def _update_slide_18(slide, data: Dict[str, Any]) -> None:

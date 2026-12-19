@@ -256,12 +256,15 @@ def load_report_data(source: bytes | str, target_ym: Optional[str] = None) -> Di
     comp_avg68_curr = int(round(_num(ws7.cell(8, 2).value)))
     comp_avg68_back = int(round(_num(ws7.cell(8, 3).value)))
     target_year = int(selected_ym.split("-")[0])
+    selected_m_idx = int(selected_ym.split("-")[1]) - 1
     comp_months_curr: List[Optional[int]] = [None] * 12
     comp_months_back: List[Optional[int]] = [None] * 12
     for r in range(12, ws7.max_row + 1):
         ym = _to_ym(ws7.cell(r, 1).value)
         if ym and ym.startswith(f"{target_year:04d}-"):
             m_idx = int(ym.split("-")[1]) - 1
+            if m_idx > selected_m_idx:
+                continue
             v_curr = _num_opt(ws7.cell(r, 2).value)
             v_back = _num_opt(ws7.cell(r, 3).value)
             if v_curr is not None:
