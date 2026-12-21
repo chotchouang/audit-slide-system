@@ -1,6 +1,6 @@
 """
 app.py — Audit Monthly Report Web Dashboard & Auto-PPTX Generator
-Theme: iOS 27 Liquid Glass — 05 Rose Quartz Warm Glass (Bento Single-Scroll)
+Theme: iOS 27 Liquid Glass — 05 Rose Quartz Warm Glass (Bento Single-Scroll v2)
 Run locally: streamlit run app.py
 """
 from __future__ import annotations
@@ -65,7 +65,7 @@ ALT_FULL = _full_width_kw(st.altair_chart)
 
 
 # ---------------------------------------------------------------------------
-# iOS 27 Liquid Glass — 05 Rose Quartz Warm Glass CSS
+# iOS 27 Liquid Glass — 05 Rose Quartz Warm Glass CSS (Balanced & Overflow-Safe)
 # ---------------------------------------------------------------------------
 st.markdown(
     """
@@ -74,6 +74,10 @@ st.markdown(
 
       html {
         scroll-behavior: smooth;
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
       }
 
       html, body, [class*="css"], .stApp {
@@ -92,7 +96,7 @@ st.markdown(
       }
 
       [data-testid="stHeader"] {
-        background: rgba(255, 248, 243, 0.55) !important;
+        background: rgba(255, 248, 243, 0.58) !important;
         backdrop-filter: blur(18px) saturate(170%) !important;
         -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
         border-bottom: 1px solid rgba(255, 255, 255, 0.72) !important;
@@ -101,12 +105,12 @@ st.markdown(
       .block-container {
         padding-top: 1.4rem !important;
         padding-bottom: 3rem !important;
-        max-width: 1420px !important;
+        max-width: 1380px !important;
       }
 
       /* Frosted Milk-Glass Sidebar */
       [data-testid="stSidebar"] {
-        background: rgba(255, 255, 255, 0.62) !important;
+        background: rgba(255, 255, 255, 0.64) !important;
         backdrop-filter: blur(26px) saturate(185%) !important;
         -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
         border-right: 1px solid rgba(255, 255, 255, 0.90) !important;
@@ -117,10 +121,14 @@ st.markdown(
         color: #1E293B;
       }
 
+      [data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
+        overflow-wrap: anywhere;
+      }
+
       /* Sidebar Inputs & Selectboxes */
       [data-testid="stSidebar"] input,
       [data-testid="stSidebar"] [data-baseweb="select"] > div {
-        background: rgba(255, 255, 255, 0.78) !important;
+        background: rgba(255, 255, 255, 0.80) !important;
         border: 1px solid rgba(234, 88, 12, 0.18) !important;
         border-radius: 14px !important;
         color: #1E293B !important;
@@ -134,7 +142,7 @@ st.markdown(
         border: 1px solid rgba(255, 255, 255, 0.45) !important;
         border-radius: 16px !important;
         font-weight: 600 !important;
-        padding: 0.65rem 1.15rem !important;
+        padding: 0.68rem 1.15rem !important;
         box-shadow: 0 10px 24px rgba(225, 29, 72, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
         transition: all 0.2s ease !important;
       }
@@ -146,28 +154,34 @@ st.markdown(
       }
 
       [data-testid="stSidebar"] button[kind="secondary"] {
-        background: rgba(255, 255, 255, 0.80) !important;
+        background: rgba(255, 255, 255, 0.82) !important;
         color: #9A3412 !important;
         border: 1px solid rgba(234, 88, 12, 0.25) !important;
         border-radius: 14px !important;
         font-weight: 600 !important;
       }
 
+      /* Prevent column children from overflowing horizontally */
+      [data-testid="column"] {
+        min-width: 0 !important;
+      }
+
       /* Liquid Glass Surface Base */
       .lg-card {
-        background: rgba(255, 255, 255, 0.66);
+        background: rgba(255, 255, 255, 0.68);
         backdrop-filter: blur(22px) saturate(180%);
         -webkit-backdrop-filter: blur(22px) saturate(180%);
         border: 1px solid rgba(255, 255, 255, 0.92);
         border-radius: 22px;
         padding: 18px 20px;
-        box-shadow: 0 10px 32px rgba(154, 52, 18, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+        box-shadow: 0 10px 30px rgba(154, 52, 18, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.96);
         margin-bottom: 14px;
+        overflow: hidden;
       }
 
       /* Hero Bento Card */
       .lg-hero {
-        background: linear-gradient(135deg, rgba(30, 41, 59, 0.92) 0%, rgba(194, 65, 12, 0.88) 100%);
+        background: linear-gradient(135deg, rgba(30, 41, 59, 0.93) 0%, rgba(194, 65, 12, 0.88) 100%);
         backdrop-filter: blur(22px) saturate(175%);
         -webkit-backdrop-filter: blur(22px) saturate(175%);
         border: 1px solid rgba(255, 255, 255, 0.36);
@@ -176,6 +190,10 @@ st.markdown(
         color: #FFFFFF !important;
         box-shadow: 0 16px 38px rgba(154, 52, 18, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.36);
         margin-bottom: 12px;
+        min-height: 224px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
       }
       .lg-hero-pill {
         display: inline-flex;
@@ -188,6 +206,7 @@ st.markdown(
         font-size: 0.78rem;
         font-weight: 600;
         color: #FFFFFF;
+        width: fit-content;
         margin-bottom: 10px;
       }
       .lg-hero-dot {
@@ -196,7 +215,7 @@ st.markdown(
         box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
       }
       .lg-hero-title {
-        font-size: 1.72rem;
+        font-size: 1.68rem;
         font-weight: 700;
         color: #FFFFFF;
         line-height: 1.25;
@@ -210,9 +229,9 @@ st.markdown(
       }
       .lg-hero-meta {
         font-size: 0.82rem;
-        color: rgba(255, 255, 255, 0.78);
-        margin-top: 12px;
-        line-height: 1.5;
+        color: rgba(255, 255, 255, 0.80);
+        margin-top: 14px;
+        line-height: 1.55;
       }
 
       /* Readiness Matrix Grid */
@@ -220,7 +239,7 @@ st.markdown(
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 10px;
-        margin-top: 10px;
+        margin-top: 12px;
       }
       @media (max-width: 900px) {
         .lg-matrix-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -228,13 +247,14 @@ st.markdown(
       .lg-mini-card {
         display: block;
         text-decoration: none !important;
-        background: rgba(255, 255, 255, 0.62);
+        background: rgba(255, 255, 255, 0.64);
         border: 1px solid rgba(255, 255, 255, 0.92);
         border-radius: 16px;
-        padding: 11px 13px;
+        padding: 10px 12px;
         color: #1E293B !important;
         box-shadow: 0 4px 14px rgba(154, 52, 18, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.92);
         transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        min-width: 0;
       }
       .lg-mini-card:hover {
         transform: translateY(-2px);
@@ -250,7 +270,7 @@ st.markdown(
         color: #64748B;
       }
       .lg-mini-topic {
-        font-size: 0.80rem;
+        font-size: 0.79rem;
         font-weight: 600;
         color: #334155;
         margin-top: 3px;
@@ -259,42 +279,45 @@ st.markdown(
         text-overflow: ellipsis;
       }
       .lg-mini-val {
-        font-size: 1.05rem;
+        font-size: 1.02rem;
         font-weight: 700;
         color: #0F172A;
         margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       /* Badges */
       .badge-ok {
         display: inline-block; padding: 2px 9px; border-radius: 999px;
         background: rgba(16, 185, 129, 0.15); color: #047857;
-        font-size: 0.72rem; font-weight: 700;
+        font-size: 0.72rem; font-weight: 700; white-space: nowrap;
       }
       .badge-warn {
         display: inline-block; padding: 2px 9px; border-radius: 999px;
         background: rgba(225, 29, 72, 0.14); color: #BE123C;
-        font-size: 0.72rem; font-weight: 700;
+        font-size: 0.72rem; font-weight: 700; white-space: nowrap;
       }
       .badge-wait {
         display: inline-block; padding: 2px 9px; border-radius: 999px;
         background: rgba(100, 116, 139, 0.14); color: #475569;
-        font-size: 0.72rem; font-weight: 600;
+        font-size: 0.72rem; font-weight: 600; white-space: nowrap;
       }
       .delta-down {
         display: inline-block; padding: 2px 9px; border-radius: 999px;
         background: rgba(225, 29, 72, 0.12); color: #BE123C;
-        font-size: 0.74rem; font-weight: 600;
+        font-size: 0.74rem; font-weight: 600; white-space: nowrap;
       }
       .delta-up {
         display: inline-block; padding: 2px 9px; border-radius: 999px;
         background: rgba(16, 185, 129, 0.14); color: #047857;
-        font-size: 0.74rem; font-weight: 600;
+        font-size: 0.74rem; font-weight: 600; white-space: nowrap;
       }
       .delta-flat {
         display: inline-block; padding: 2px 9px; border-radius: 999px;
         background: rgba(100, 116, 139, 0.12); color: #475569;
-        font-size: 0.74rem; font-weight: 600;
+        font-size: 0.74rem; font-weight: 600; white-space: nowrap;
       }
 
       /* Section Header Bar */
@@ -303,14 +326,15 @@ st.markdown(
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        margin: 26px 0 12px 0;
-        padding-top: 8px;
+        margin: 28px 0 12px 0;
+        padding-top: 6px;
         scroll-margin-top: 76px;
       }
       .lg-sec-left {
         display: flex;
         align-items: center;
         gap: 12px;
+        min-width: 0;
       }
       .lg-sec-num {
         width: 36px; height: 36px;
@@ -324,7 +348,7 @@ st.markdown(
         flex-shrink: 0;
       }
       .lg-sec-title {
-        font-size: 1.18rem;
+        font-size: 1.15rem;
         font-weight: 700;
         color: #0F172A;
         line-height: 1.25;
@@ -335,7 +359,7 @@ st.markdown(
         margin-top: 2px;
       }
 
-      /* KPI Bento Tile */
+      /* KPI Bento Tile (Uniform Height) */
       .lg-kpi {
         background: rgba(255, 255, 255, 0.68);
         backdrop-filter: blur(20px) saturate(180%);
@@ -344,11 +368,12 @@ st.markdown(
         border-radius: 20px;
         padding: 16px 18px;
         box-shadow: 0 8px 24px rgba(154, 52, 18, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.96);
-        min-height: 112px;
+        min-height: 124px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        margin-bottom: 12px;
+        margin-bottom: 14px;
+        overflow: hidden;
       }
       .lg-kpi-label {
         font-size: 0.80rem;
@@ -356,7 +381,7 @@ st.markdown(
         font-weight: 500;
       }
       .lg-kpi-val {
-        font-size: 1.75rem;
+        font-size: 1.72rem;
         font-weight: 700;
         color: #0F172A;
         line-height: 1.15;
@@ -371,16 +396,31 @@ st.markdown(
       .lg-bar-row {
         margin-bottom: 10px;
       }
+      .lg-bar-row:last-child {
+        margin-bottom: 0;
+      }
       .lg-bar-head {
         display: flex;
         justify-content: space-between;
-        font-size: 0.82rem;
+        align-items: baseline;
+        gap: 8px;
+        font-size: 0.81rem;
         margin-bottom: 4px;
         color: #334155;
       }
+      .lg-bar-lbl {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      .lg-bar-num {
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
       .lg-bar-track {
         width: 100%;
-        height: 9px;
+        height: 8px;
         border-radius: 999px;
         background: rgba(154, 52, 18, 0.09);
         overflow: hidden;
@@ -390,15 +430,75 @@ st.markdown(
         border-radius: 999px;
       }
 
-      /* Split Ratio Bar */
+      /* Split Ratio Bar & Legend */
       .lg-split-bar {
         display: flex;
         width: 100%;
-        height: 12px;
+        height: 11px;
         border-radius: 999px;
         overflow: hidden;
         background: rgba(154, 52, 18, 0.09);
         margin: 10px 0 8px 0;
+      }
+      .lg-split-legend {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        font-size: 0.78rem;
+        color: #334155;
+      }
+
+      /* Compact Embedded Glass Mini-Table (inside left cards for visual symmetry) */
+      .lg-mini-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 14px;
+        font-size: 0.79rem;
+      }
+      .lg-mini-table th {
+        text-align: right;
+        padding: 6px 8px;
+        color: #64748B;
+        font-weight: 600;
+        border-bottom: 1px solid rgba(154, 52, 18, 0.12);
+      }
+      .lg-mini-table th:first-child,
+      .lg-mini-table td:first-child {
+        text-align: left;
+      }
+      .lg-mini-table td {
+        text-align: right;
+        padding: 6px 8px;
+        color: #1E293B;
+        border-bottom: 1px solid rgba(154, 52, 18, 0.06);
+      }
+      .lg-mini-table tr:last-child td {
+        border-bottom: none;
+      }
+      .lg-mini-table tr.is-curr td {
+        font-weight: 700;
+        color: #9A3412;
+        background: rgba(234, 88, 12, 0.06);
+      }
+
+      /* Chip Grid for Special Plates (02 Class) */
+      .lg-chip-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .lg-chip {
+        background: rgba(253, 242, 248, 0.78);
+        border: 1px solid rgba(225, 29, 72, 0.16);
+        border-radius: 12px;
+        padding: 8px 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.79rem;
       }
 
       /* Sidebar Quick-Jump Links */
@@ -415,8 +515,8 @@ st.markdown(
         text-decoration: none !important;
         padding: 7px 11px;
         border-radius: 12px;
-        background: rgba(255, 255, 255, 0.58);
-        border: 1px solid rgba(255, 255, 255, 0.85);
+        background: rgba(255, 255, 255, 0.60);
+        border: 1px solid rgba(255, 255, 255, 0.88);
         color: #334155 !important;
         font-size: 0.80rem;
         font-weight: 500;
@@ -438,6 +538,7 @@ st.markdown(
         padding: 16px 18px;
         box-shadow: 0 8px 24px rgba(154, 52, 18, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.96);
         margin-bottom: 12px;
+        min-height: 142px;
       }
       .lg-staff-name {
         font-size: 1.02rem;
@@ -446,31 +547,49 @@ st.markdown(
       }
       .lg-staff-stat {
         display: flex;
-        gap: 14px;
+        gap: 8px;
         margin-top: 8px;
         flex-wrap: wrap;
       }
       .lg-staff-pill {
         background: rgba(234, 88, 12, 0.08);
         border: 1px solid rgba(234, 88, 12, 0.16);
-        border-radius: 12px;
-        padding: 6px 11px;
-        font-size: 0.78rem;
+        border-radius: 11px;
+        padding: 5px 10px;
+        font-size: 0.77rem;
         color: #9A3412;
       }
 
-      /* Style Streamlit Native Charts & Dataframes on Glass */
-      [data-testid="stVegaLiteChart"],
-      [data-testid="stDataFrame"] {
-        background: rgba(255, 255, 255, 0.64) !important;
-        backdrop-filter: blur(18px) saturate(175%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.90) !important;
-        border-radius: 18px !important;
-        padding: 10px 12px !important;
-        box-shadow: 0 8px 24px rgba(154, 52, 18, 0.05) !important;
+      /* Style Streamlit Native Charts & Dataframes on Glass — Strict Overflow Containment */
+      [data-testid="stVegaLiteChart"] {
+        background: rgba(255, 255, 255, 0.68) !important;
+        backdrop-filter: blur(20px) saturate(180%) !important;
+        -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.92) !important;
+        border-radius: 22px !important;
+        padding: 14px 16px 10px 14px !important;
+        box-shadow: 0 10px 30px rgba(154, 52, 18, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+        overflow: hidden !important;
+        width: 100% !important;
+        max-width: 100% !important;
       }
 
-      /* Subtle Divider */
+      [data-testid="stVegaLiteChart"] > div,
+      [data-testid="stVegaLiteChart"] canvas,
+      [data-testid="stVegaLiteChart"] svg {
+        max-width: 100% !important;
+      }
+
+      [data-testid="stDataFrame"] {
+        background: rgba(255, 255, 255, 0.68) !important;
+        backdrop-filter: blur(18px) saturate(175%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.92) !important;
+        border-radius: 20px !important;
+        padding: 10px 12px !important;
+        box-shadow: 0 8px 24px rgba(154, 52, 18, 0.05) !important;
+        overflow: hidden !important;
+      }
+
       hr {
         border-color: rgba(154, 52, 18, 0.12) !important;
       }
@@ -539,27 +658,97 @@ def _kpi_card(label: str, value: str, footer_html: str) -> None:
     )
 
 
+def _mini_table_html(headers: list[str], rows: list[list[Any]], highlight_last: bool = True) -> str:
+    th_html = "".join(f"<th>{_esc(h)}</th>" for h in headers)
+    body_rows = []
+    for i, r in enumerate(rows):
+        cls = ' class="is-curr"' if (highlight_last and i == len(rows) - 1) else ""
+        tds = []
+        for j, cell in enumerate(r):
+            if j > 0 and isinstance(cell, (int, float)):
+                tds.append(f"<td>{int(round(cell)):,}</td>")
+            else:
+                tds.append(f"<td>{_esc(cell)}</td>")
+        body_rows.append(f"<tr{cls}>{''.join(tds)}</tr>")
+    return (
+        f'<table class="lg-mini-table">'
+        f"<thead><tr>{th_html}</tr></thead>"
+        f"<tbody>{''.join(body_rows)}</tbody>"
+        f"</table>"
+    )
+
+
 def _render_altair_bar(
     df: pd.DataFrame,
     x_col: str,
     y_col: str,
     color: str,
-    height: int = 230,
+    title: str = "",
+    height: int = 250,
     x_sort: list[Any] | None = None,
+    dense_x: bool = False,
 ) -> None:
     if alt is None:
+        if title:
+            st.markdown(f"**{title}**")
         st.bar_chart(df.set_index(x_col)[[y_col]], color=color)
         return
-    x_enc = alt.X(f"{x_col}:O", sort=x_sort, title=None, axis=alt.Axis(labelAngle=0, labelColor=TEXT_MUTED))
+
+    axis_kw: dict[str, Any] = {
+        "labelAngle": 0,
+        "labelColor": TEXT_MUTED,
+        "labelFont": "Prompt, sans-serif",
+        "labelFontSize": 10 if dense_x else 11,
+        "tickSize": 0,
+        "labelPadding": 6,
+    }
+    if dense_x:
+        axis_kw["labelOverlap"] = "parity"
+
+    title_spec = (
+        alt.TitleParams(
+            text=title,
+            anchor="start",
+            font="Prompt, sans-serif",
+            fontSize=13,
+            fontWeight=600,
+            color=TEXT_PRIMARY,
+            offset=12,
+        )
+        if title
+        else ""
+    )
+
     chart = (
-        alt.Chart(df)
-        .mark_bar(cornerRadiusTopLeft=6, cornerRadiusTopRight=6, color=color)
+        alt.Chart(df, title=title_spec)
+        .mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5, color=color)
         .encode(
-            x=x_enc,
-            y=alt.Y(f"{y_col}:Q", title=None, axis=alt.Axis(labelColor=TEXT_MUTED, gridColor="rgba(154,52,18,0.08)")),
+            x=alt.X(
+                f"{x_col}:O",
+                sort=x_sort,
+                title=None,
+                scale=alt.Scale(paddingInner=0.26, paddingOuter=0.18),
+                axis=alt.Axis(**axis_kw),
+            ),
+            y=alt.Y(
+                f"{y_col}:Q",
+                title=None,
+                axis=alt.Axis(
+                    labelColor=TEXT_MUTED,
+                    labelFont="Prompt, sans-serif",
+                    labelFontSize=10,
+                    gridColor="rgba(154,52,18,0.08)",
+                    domain=False,
+                    tickSize=0,
+                ),
+            ),
             tooltip=[x_col, alt.Tooltip(f"{y_col}:Q", format=",")],
         )
-        .properties(height=height)
+        .properties(
+            height=height,
+            autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+            padding={"left": 4, "right": 10, "top": 4, "bottom": 4},
+        )
         .configure(background="transparent")
         .configure_view(strokeWidth=0, fill="transparent")
     )
@@ -573,28 +762,80 @@ def _render_altair_grouped(
     series_col: str,
     domain: list[str],
     colors: list[str],
-    height: int = 240,
+    title: str = "",
+    height: int = 270,
     x_sort: list[Any] | None = None,
 ) -> None:
     if alt is None:
+        if title:
+            st.markdown(f"**{title}**")
         piv = df_long.pivot(index=x_col, columns=series_col, values=y_col).fillna(0)
         st.bar_chart(piv)
         return
+
+    title_spec = (
+        alt.TitleParams(
+            text=title,
+            anchor="start",
+            font="Prompt, sans-serif",
+            fontSize=13,
+            fontWeight=600,
+            color=TEXT_PRIMARY,
+            offset=12,
+        )
+        if title
+        else ""
+    )
+
     chart = (
-        alt.Chart(df_long)
+        alt.Chart(df_long, title=title_spec)
         .mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5)
         .encode(
-            x=alt.X(f"{x_col}:O", sort=x_sort, title=None, axis=alt.Axis(labelAngle=0, labelColor=TEXT_MUTED)),
+            x=alt.X(
+                f"{x_col}:O",
+                sort=x_sort,
+                title=None,
+                scale=alt.Scale(paddingInner=0.28, paddingOuter=0.18),
+                axis=alt.Axis(
+                    labelAngle=0,
+                    labelColor=TEXT_MUTED,
+                    labelFont="Prompt, sans-serif",
+                    labelFontSize=11,
+                    tickSize=0,
+                    labelPadding=6,
+                ),
+            ),
             xOffset=alt.XOffset(f"{series_col}:N", sort=domain),
-            y=alt.Y(f"{y_col}:Q", title=None, axis=alt.Axis(labelColor=TEXT_MUTED, gridColor="rgba(154,52,18,0.08)")),
+            y=alt.Y(
+                f"{y_col}:Q",
+                title=None,
+                axis=alt.Axis(
+                    labelColor=TEXT_MUTED,
+                    labelFont="Prompt, sans-serif",
+                    labelFontSize=10,
+                    gridColor="rgba(154,52,18,0.08)",
+                    domain=False,
+                    tickSize=0,
+                ),
+            ),
             color=alt.Color(
                 f"{series_col}:N",
                 scale=alt.Scale(domain=domain, range=colors),
-                legend=alt.Legend(orient="top", title=None, labelColor=TEXT_PRIMARY),
+                legend=alt.Legend(
+                    orient="top",
+                    title=None,
+                    labelColor=TEXT_PRIMARY,
+                    labelFont="Prompt, sans-serif",
+                    labelFontSize=11,
+                ),
             ),
             tooltip=[x_col, series_col, alt.Tooltip(f"{y_col}:Q", format=",")],
         )
-        .properties(height=height)
+        .properties(
+            height=height,
+            autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+            padding={"left": 4, "right": 10, "top": 4, "bottom": 4},
+        )
         .configure(background="transparent")
         .configure_view(strokeWidth=0, fill="transparent")
     )
@@ -617,8 +858,8 @@ def _progress_bars_html(
         pct = (val / total_v) * 100.0
         rows.append(
             f'<div class="lg-bar-row">'
-            f'  <div class="lg-bar-head"><span>{_esc(label)}</span>'
-            f'  <span><b>{int(round(val)):,}</b> <span style="color:#64748B;">({pct:.1f}%)</span></span></div>'
+            f'  <div class="lg-bar-head"><span class="lg-bar-lbl">{_esc(label)}</span>'
+            f'  <span class="lg-bar-num"><b>{int(round(val)):,}</b> <span style="color:#64748B;">({pct:.1f}%)</span></span></div>'
             f'  <div class="lg-bar-track"><div class="lg-bar-fill" style="width:{w:.1f}%;background:{bar_gradient};"></div></div>'
             f'</div>'
         )
@@ -642,7 +883,7 @@ with st.sidebar:
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
           <div style="width:38px;height:38px;border-radius:13px;background:linear-gradient(135deg,#EA580C,#E11D48);
                       color:#FFF;font-weight:700;display:flex;align-items:center;justify-content:center;
-                      box-shadow:0 6px 16px rgba(234,88,12,0.28);">AU</div>
+                      box-shadow:0 6px 16px rgba(234,88,12,0.28);flex-shrink:0;">AU</div>
           <div>
             <div style="font-weight:700;font-size:0.98rem;color:#0F172A;line-height:1.2;">Audit Slide System</div>
             <div style="font-size:0.74rem;color:#9A3412;">Rose Quartz Liquid Glass</div>
@@ -705,8 +946,10 @@ if not excel_bytes:
     st.markdown(
         """
         <div class="lg-hero">
-          <div class="lg-hero-pill"><span class="lg-hero-dot"></span> พร้อมเชื่อมต่อข้อมูล</div>
-          <div class="lg-hero-title">Audit Monthly Report System</div>
+          <div>
+            <div class="lg-hero-pill"><span class="lg-hero-dot"></span> พร้อมเชื่อมต่อข้อมูล</div>
+            <div class="lg-hero-title">Audit Monthly Report System</div>
+          </div>
           <div class="lg-hero-meta">เชื่อมต่อ Google Sheet หรืออัปโหลดไฟล์ Excel ทางด้านซ้ายเพื่อพรีวิวข้อมูลทั้ง 9 หัวข้อและออกไฟล์ PowerPoint 21 สไลด์อัตโนมัติ</div>
         </div>
         """,
@@ -734,7 +977,6 @@ with st.sidebar:
 
 report = data_loader.load_report_data(io.BytesIO(excel_bytes), selected_ym)
 
-# Map readiness statuses by topic prefix
 readiness_list: list[dict[str, Any]] = report["readiness"]
 status_by_idx = {i + 1: item["status"] for i, item in enumerate(readiness_list)}
 ok_count = sum(1 for r in readiness_list if r["status"] in ("ยอดตรง", "พร้อม"))
@@ -774,9 +1016,11 @@ with col_hero:
     st.markdown(
         f"""
         <div class="lg-hero">
-          <div class="lg-hero-pill"><span class="lg-hero-dot"></span> พร้อมออกสไลด์ {ok_count} / {total_topics} หัวข้อ</div>
-          <div class="lg-hero-title">Audit Monthly Report</div>
-          <div class="lg-hero-month">ประจำเดือน {_esc(report['month_full'])}</div>
+          <div>
+            <div class="lg-hero-pill"><span class="lg-hero-dot"></span> พร้อมออกสไลด์ {ok_count} / {total_topics} หัวข้อ</div>
+            <div class="lg-hero-title">Audit Monthly Report</div>
+            <div class="lg-hero-month">ประจำเดือน {_esc(report['month_full'])}</div>
+          </div>
           <div class="lg-hero-meta">
             ผู้จัดทำรายงาน: {_esc(presenters_str)}<br>
             เปรียบเทียบย้อนหลัง 3 เดือน: {_esc(three_m_str)}
@@ -864,7 +1108,6 @@ with k4:
 
 c01_l, c01_r = st.columns([8, 4], gap="medium")
 with c01_l:
-    st.markdown(f"**จำนวนรายการรายวัน ({report['month_full']})**")
     daily_df = pd.DataFrame(
         {"วันที่": [str(d) for d in range(1, len(pd_data["daily"]) + 1)], "จำนวนรายการ": pd_data["daily"]}
     )
@@ -873,24 +1116,26 @@ with c01_l:
         x_col="วันที่",
         y_col="จำนวนรายการ",
         color=ACCENT_PRIMARY,
-        height=230,
+        title=f"จำนวนรายการรายวัน ({report['month_full']})",
+        height=260,
         x_sort=daily_df["วันที่"].tolist(),
+        dense_x=True,
     )
 with c01_r:
-    st.markdown("**เปรียบเทียบย้อนหลัง 3 เดือน**")
     m3_df = pd.DataFrame({"เดือน": report["three_months_short"], "จำนวนรายการ": pd_data["three_months"]})
     _render_altair_bar(
         m3_df,
         x_col="เดือน",
         y_col="จำนวนรายการ",
         color=ACCENT_SECONDARY,
-        height=230,
+        title="เปรียบเทียบย้อนหลัง 3 เดือน",
+        height=260,
         x_sort=report["three_months_short"],
     )
 
 
 # ---------------------------------------------------------------------------
-# 02 CLASS ไม่ตรง (สไลด์ 06)
+# 02 CLASS ไม่ตรง (สไลด์ 06) — Balanced 2-Column Bento [5, 7]
 # ---------------------------------------------------------------------------
 ce = report["class_err"]
 _section_header(
@@ -901,14 +1146,14 @@ _section_header(
     status_by_idx.get(2, "รอข้อมูล"),
 )
 
-c02_1, c02_2, c02_3 = st.columns([4, 5, 3], gap="medium")
-with c02_1:
+c02_l, c02_r = st.columns([5, 7], gap="medium")
+with c02_l:
     nm_p = max(0.0, min(100.0, float(ce["non_member_pct"])))
     mb_p = max(0.0, min(100.0, float(ce["member_pct"])))
     st.markdown(
         f"""
         <div class="lg-card">
-          <div class="lg-kpi-label">ยอดรวม Class ไม่ตรง</div>
+          <div class="lg-kpi-label">ยอดรวม Class ไม่ตรง ({_esc(report['month_short'])})</div>
           <div class="lg-kpi-val">{ce['total']:,} <span style="font-size:0.9rem;font-weight:500;color:#64748B;">เคส</span></div>
           <div style="margin-bottom:12px;">{_mom_badge_html(ce.get('mom'))}</div>
           <div style="font-size:0.80rem;font-weight:600;color:#334155;">สัดส่วน Non-Member vs Member</div>
@@ -916,7 +1161,7 @@ with c02_1:
             <div style="width:{nm_p:.1f}%;background:{ACCENT_PRIMARY};"></div>
             <div style="width:{mb_p:.1f}%;background:{ACCENT_TEAL};"></div>
           </div>
-          <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#334155;">
+          <div class="lg-split-legend">
             <span>● Non-Member <b>{ce['non_member']:,}</b> ({nm_p:.1f}%)</span>
             <span>● Member <b>{ce['member']:,}</b> ({mb_p:.1f}%)</span>
           </div>
@@ -925,26 +1170,38 @@ with c02_1:
         unsafe_allow_html=True,
     )
     m3_ce = pd.DataFrame({"เดือน": report["three_months_short"], "จำนวน": ce["three_months"]})
-    _render_altair_bar(m3_ce, "เดือน", "จำนวน", ACCENT_PRIMARY, height=150, x_sort=report["three_months_short"])
-
-with c02_2:
-    st.markdown(
-        f"""
-        <div class="lg-card">
-          <div style="font-weight:700;font-size:0.92rem;color:#0F172A;margin-bottom:10px;">แยกตามประเภทรถ (R2–R7)</div>
-          {_progress_bars_html(ce['r2_r7'], 'linear-gradient(90deg, #EA580C 0%, #FB923C 100%)')}
-        </div>
-        """,
-        unsafe_allow_html=True,
+    _render_altair_bar(
+        m3_ce,
+        x_col="เดือน",
+        y_col="จำนวน",
+        color=ACCENT_PRIMARY,
+        title="แนวโน้ม Class ไม่ตรง (ย้อนหลัง 3 เดือน)",
+        height=205,
+        x_sort=report["three_months_short"],
     )
 
-with c02_3:
-    others_items = ce.get("others", [])
+with c02_r:
+    others_items = [(str(k), int(round(float(v or 0)))) for k, v in ce.get("others", []) if float(v or 0) > 0]
+    if others_items:
+        chips_html = "".join(
+            f'<div class="lg-chip"><span>{_esc(k)}</span><b style="color:#BE123C;">{v:,}</b></div>'
+            for k, v in others_items
+        )
+        others_block = f'<div class="lg-chip-grid">{chips_html}</div>'
+    else:
+        others_block = '<div style="color:#64748B;font-size:0.82rem;margin-top:6px;">ไม่มีรายการป้ายพิเศษในเดือนนี้</div>'
+
     st.markdown(
         f"""
-        <div class="lg-card">
-          <div style="font-weight:700;font-size:0.92rem;color:#0F172A;margin-bottom:10px;">ป้ายพิเศษ / อื่น ๆ</div>
-          {_progress_bars_html(others_items, 'linear-gradient(90deg, #E11D48 0%, #F43F5E 100%)', 'ไม่มีรายการป้ายพิเศษ')}
+        <div class="lg-card" style="min-height:438px;display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div style="font-weight:700;font-size:0.94rem;color:#0F172A;margin-bottom:12px;">แยกตามประเภทรถ (R2–R7)</div>
+            {_progress_bars_html(ce['r2_r7'], 'linear-gradient(90deg, #EA580C 0%, #FB923C 100%)')}
+          </div>
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(154,52,18,0.10);">
+            <div style="font-weight:700;font-size:0.88rem;color:#0F172A;">ป้ายพิเศษ / อื่น ๆ</div>
+            {others_block}
+          </div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -952,7 +1209,7 @@ with c02_3:
 
 
 # ---------------------------------------------------------------------------
-# 03 HQ สูญหาย (สไลด์ 08)
+# 03 HQ สูญหาย (สไลด์ 08) — Balanced 2-Column Bento [5, 7]
 # ---------------------------------------------------------------------------
 hq = report["hq"]
 hq_found_curr = hq["found"][-1] if hq["found"] else 0
@@ -969,62 +1226,54 @@ _section_header(
     status_by_idx.get(3, "รอข้อมูล"),
 )
 
-c03_1, c03_2 = st.columns([5, 7], gap="medium")
-with c03_1:
+c03_l, c03_r = st.columns([5, 7], gap="medium")
+with c03_l:
+    hq_rows = [
+        [m, f_v, nf_v, t_v]
+        for m, f_v, nf_v, t_v in zip(report["three_months_short"], hq["found"], hq["not_found"], hq["totals"])
+    ]
     st.markdown(
         f"""
-        <div class="lg-card">
-          <div class="lg-kpi-label">ยอดรวม HQ สูญหาย ({_esc(report['month_short'])})</div>
-          <div class="lg-kpi-val">{hq['total']:,} <span style="font-size:0.9rem;font-weight:500;color:#64748B;">เคส</span></div>
-          <div style="margin-bottom:14px;">{_mom_badge_html(hq.get('mom'))}</div>
-          <div class="lg-split-bar">
-            <div style="width:{hq_f_pct:.1f}%;background:{ACCENT_TEAL};"></div>
-            <div style="width:{hq_nf_pct:.1f}%;background:{ACCENT_SECONDARY};"></div>
+        <div class="lg-card" style="min-height:316px;display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div class="lg-kpi-label">ยอดรวม HQ สูญหาย ({_esc(report['month_short'])})</div>
+            <div class="lg-kpi-val">{hq['total']:,} <span style="font-size:0.9rem;font-weight:500;color:#64748B;">เคส</span></div>
+            <div style="margin-bottom:12px;">{_mom_badge_html(hq.get('mom'))}</div>
+            <div class="lg-split-bar">
+              <div style="width:{hq_f_pct:.1f}%;background:{ACCENT_TEAL};"></div>
+              <div style="width:{hq_nf_pct:.1f}%;background:{ACCENT_SECONDARY};"></div>
+            </div>
+            <div class="lg-split-legend">
+              <span>● พบในระบบ <b>{hq_found_curr:,}</b> ({hq_f_pct:.1f}%)</span>
+              <span>● ไม่พบในระบบ <b>{hq_nf_curr:,}</b> ({hq_nf_pct:.1f}%)</span>
+            </div>
           </div>
-          <div style="display:flex;justify-content:space-between;font-size:0.80rem;color:#334155;">
-            <span>● พบในระบบ <b>{hq_found_curr:,}</b> ({hq_f_pct:.1f}%)</span>
-            <span>● ไม่พบในระบบ <b>{hq_nf_curr:,}</b> ({hq_nf_pct:.1f}%)</span>
-          </div>
+          {_mini_table_html(["เดือน", "พบในระบบ", "ไม่พบ", "รวม"], hq_rows)}
         </div>
         """,
         unsafe_allow_html=True,
     )
-    df_hq = pd.DataFrame(
-        {
-            "เดือน": report["three_months_short"],
-            "พบในระบบ": hq["found"],
-            "ไม่พบในระบบ": hq["not_found"],
-            "รวม": hq["totals"],
-        }
-    )
-    st.dataframe(df_hq, hide_index=True, **DF_FULL)
 
-with c03_2:
-    st.markdown("**เปรียบเทียบพบในระบบ vs ไม่พบในระบบ (ย้อนหลัง 3 เดือน)**")
+with c03_r:
     hq_long = pd.DataFrame(
-        [
-            {"เดือน": m, "สถานะ": "พบในระบบ", "จำนวน": v}
-            for m, v in zip(report["three_months_short"], hq["found"])
-        ]
-        + [
-            {"เดือน": m, "สถานะ": "ไม่พบในระบบ", "จำนวน": v}
-            for m, v in zip(report["three_months_short"], hq["not_found"])
-        ]
+        [{"เดือน": m, "สถานะ": "พบในระบบ", "จำนวน": v} for m, v in zip(report["three_months_short"], hq["found"])]
+        + [{"เดือน": m, "สถานะ": "ไม่พบในระบบ", "จำนวน": v} for m, v in zip(report["three_months_short"], hq["not_found"])]
     )
     _render_altair_grouped(
         hq_long,
-        "เดือน",
-        "จำนวน",
-        "สถานะ",
+        x_col="เดือน",
+        y_col="จำนวน",
+        series_col="สถานะ",
         domain=["พบในระบบ", "ไม่พบในระบบ"],
         colors=[ACCENT_TEAL, ACCENT_SECONDARY],
-        height=250,
+        title="เปรียบเทียบพบในระบบ vs ไม่พบในระบบ (ย้อนหลัง 3 เดือน)",
+        height=290,
         x_sort=report["three_months_short"],
     )
 
 
 # ---------------------------------------------------------------------------
-# 04 รถยกเว้น (สไลด์ 10)
+# 04 รถยกเว้น (สไลด์ 10) — Balanced 2-Column Bento [5, 7]
 # ---------------------------------------------------------------------------
 ex = report["exempt"]
 _section_header(
@@ -1035,8 +1284,8 @@ _section_header(
     status_by_idx.get(4, "รอข้อมูล"),
 )
 
-c04_1, c04_2 = st.columns([5, 7], gap="medium")
-with c04_1:
+c04_l, c04_r = st.columns([5, 7], gap="medium")
+with c04_l:
     st.markdown(
         f"""
         <div class="lg-card">
@@ -1048,13 +1297,21 @@ with c04_1:
         unsafe_allow_html=True,
     )
     m3_ex = pd.DataFrame({"เดือน": report["three_months_short"], "จำนวน": ex["three_months"]})
-    _render_altair_bar(m3_ex, "เดือน", "จำนวน", ACCENT_AMBER, height=180, x_sort=report["three_months_short"])
+    _render_altair_bar(
+        m3_ex,
+        x_col="เดือน",
+        y_col="จำนวน",
+        color=ACCENT_AMBER,
+        title="แนวโน้มรถยกเว้น (ย้อนหลัง 3 เดือน)",
+        height=190,
+        x_sort=report["three_months_short"],
+    )
 
-with c04_2:
+with c04_r:
     st.markdown(
         f"""
-        <div class="lg-card">
-          <div style="font-weight:700;font-size:0.92rem;color:#0F172A;margin-bottom:10px;">รายละเอียดตามหน่วยงาน ({_esc(report['month_short'])})</div>
+        <div class="lg-card" style="min-height:368px;">
+          <div style="font-weight:700;font-size:0.94rem;color:#0F172A;margin-bottom:12px;">รายละเอียดตามหน่วยงาน ({_esc(report['month_short'])})</div>
           {_progress_bars_html(ex['items'], 'linear-gradient(90deg, #D97706 0%, #EA580C 100%)', 'ไม่มีรายการรถยกเว้นในเดือนนี้')}
         </div>
         """,
@@ -1063,7 +1320,7 @@ with c04_2:
 
 
 # ---------------------------------------------------------------------------
-# 05 DISPUTE (สไลด์ 12)
+# 05 DISPUTE (สไลด์ 12) — Balanced 2-Column Bento [5, 7]
 # ---------------------------------------------------------------------------
 dp = report["dispute"]
 dp_norm = dp["normal"][-1] if dp["normal"] else 0
@@ -1080,44 +1337,49 @@ _section_header(
     status_by_idx.get(5, "รอข้อมูล"),
 )
 
-c05_1, c05_2 = st.columns([5, 7], gap="medium")
-with c05_1:
+c05_l, c05_r = st.columns([5, 7], gap="medium")
+with c05_l:
+    dp_rows = [
+        [m, n_v, e_v, t_v]
+        for m, n_v, e_v, t_v in zip(report["three_months_short"], dp["normal"], dp["exempt"], dp["totals"])
+    ]
     st.markdown(
         f"""
-        <div class="lg-card">
-          <div class="lg-kpi-label">ยอดรวม Dispute ({_esc(report['month_short'])})</div>
-          <div class="lg-kpi-val">{dp['total']:,} <span style="font-size:0.9rem;font-weight:500;color:#64748B;">เคส</span></div>
-          <div style="margin-bottom:12px;">{_mom_badge_html(dp.get('mom'))}</div>
-          <div class="lg-split-bar">
-            <div style="width:{dp_norm_pct:.1f}%;background:{ACCENT_PRIMARY};"></div>
-            <div style="width:{max(dp_ex_pct, 1.5 if dp_ex > 0 else 0):.1f}%;background:{ACCENT_TEAL};"></div>
+        <div class="lg-card" style="min-height:316px;display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div class="lg-kpi-label">ยอดรวม Dispute ({_esc(report['month_short'])})</div>
+            <div class="lg-kpi-val">{dp['total']:,} <span style="font-size:0.9rem;font-weight:500;color:#64748B;">เคส</span></div>
+            <div style="margin-bottom:12px;">{_mom_badge_html(dp.get('mom'))}</div>
+            <div class="lg-split-bar">
+              <div style="width:{dp_norm_pct:.1f}%;background:{ACCENT_PRIMARY};"></div>
+              <div style="width:{max(dp_ex_pct, 1.5 if dp_ex > 0 else 0):.1f}%;background:{ACCENT_TEAL};"></div>
+            </div>
+            <div class="lg-split-legend">
+              <span>● ปกติ <b>{dp_norm:,}</b> ({dp_norm_pct:.1f}%)</span>
+              <span>● ยกเว้น <b>{dp_ex:,}</b> ({dp_ex_pct:.1f}%)</span>
+            </div>
           </div>
-          <div style="display:flex;justify-content:space-between;font-size:0.80rem;color:#334155;">
-            <span>● ปกติ <b>{dp_norm:,}</b> ({dp_norm_pct:.1f}%)</span>
-            <span>● ยกเว้น <b>{dp_ex:,}</b> ({dp_ex_pct:.1f}%)</span>
-          </div>
+          {_mini_table_html(["เดือน", "ปกติ", "ยกเว้น", "รวม"], dp_rows)}
         </div>
         """,
         unsafe_allow_html=True,
     )
-    df_dp = pd.DataFrame(
-        {
-            "เดือน": report["three_months_short"],
-            "Dispute (ปกติ)": dp["normal"],
-            "Dispute (ยกเว้น)": dp["exempt"],
-            "รวม": dp["totals"],
-        }
-    )
-    st.dataframe(df_dp, hide_index=True, **DF_FULL)
 
-with c05_2:
-    st.markdown("**แนวโน้ม Dispute ย้อนหลัง 3 เดือน**")
+with c05_r:
     m3_dp = pd.DataFrame({"เดือน": report["three_months_short"], "จำนวน": dp["totals"]})
-    _render_altair_bar(m3_dp, "เดือน", "จำนวน", ACCENT_PRIMARY, height=250, x_sort=report["three_months_short"])
+    _render_altair_bar(
+        m3_dp,
+        x_col="เดือน",
+        y_col="จำนวน",
+        color=ACCENT_PRIMARY,
+        title="แนวโน้ม Dispute ย้อนหลัง 3 เดือน",
+        height=290,
+        x_sort=report["three_months_short"],
+    )
 
 
 # ---------------------------------------------------------------------------
-# 06 TXN MANUAL (สไลด์ 14)
+# 06 TXN MANUAL (สไลด์ 14) — Balanced 2-Column Bento [5, 7]
 # ---------------------------------------------------------------------------
 tm = report["txn_manual"]
 tm_lost = tm["lost"][-1] if tm["lost"] else 0
@@ -1132,22 +1394,25 @@ _section_header(
     status_by_idx.get(6, "รอข้อมูล"),
 )
 
-c06_1, c06_2 = st.columns([5, 7], gap="medium")
-with c06_1:
+c06_l, c06_r = st.columns([5, 7], gap="medium")
+with c06_l:
     st.markdown(
         f"""
-        <div class="lg-card">
-          <div class="lg-kpi-label">ยอดรวม TXN Manual ({_esc(report['month_short'])})</div>
-          <div class="lg-kpi-val">{tm['total']:,} <span style="font-size:0.9rem;font-weight:500;color:#64748B;">เคส</span></div>
-          <div style="margin-bottom:14px;">{_mom_badge_html(tm.get('mom'))}</div>
-          {_progress_bars_html([('รถสูญหาย', tm_lost), ('อนุมัติผิด', tm_wrong), ('รถลากจูง', tm_tow)], 'linear-gradient(90deg, #E11D48 0%, #EA580C 100%)')}
+        <div class="lg-card" style="min-height:316px;display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div class="lg-kpi-label">ยอดรวม TXN Manual ({_esc(report['month_short'])})</div>
+            <div class="lg-kpi-val">{tm['total']:,} <span style="font-size:0.9rem;font-weight:500;color:#64748B;">เคส</span></div>
+            <div style="margin-bottom:14px;">{_mom_badge_html(tm.get('mom'))}</div>
+          </div>
+          <div>
+            {_progress_bars_html([('รถสูญหาย', tm_lost), ('อนุมัติผิด', tm_wrong), ('รถลากจูง', tm_tow)], 'linear-gradient(90deg, #E11D48 0%, #EA580C 100%)')}
+          </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-with c06_2:
-    st.markdown("**เปรียบเทียบแยกประเภท TXN Manual (ย้อนหลัง 3 เดือน)**")
+with c06_r:
     tm_long = pd.DataFrame(
         [{"เดือน": m, "ประเภท": "รถสูญหาย", "จำนวน": v} for m, v in zip(report["three_months_short"], tm["lost"])]
         + [{"เดือน": m, "ประเภท": "อนุมัติผิด", "จำนวน": v} for m, v in zip(report["three_months_short"], tm["wrong"])]
@@ -1155,12 +1420,13 @@ with c06_2:
     )
     _render_altair_grouped(
         tm_long,
-        "เดือน",
-        "จำนวน",
-        "ประเภท",
+        x_col="เดือน",
+        y_col="จำนวน",
+        series_col="ประเภท",
         domain=["รถสูญหาย", "อนุมัติผิด", "รถลากจูง"],
         colors=[ACCENT_SECONDARY, ACCENT_PRIMARY, ACCENT_AMBER],
-        height=245,
+        title="เปรียบเทียบแยกประเภท TXN Manual (ย้อนหลัง 3 เดือน)",
+        height=290,
         x_sort=report["three_months_short"],
     )
 
@@ -1196,12 +1462,13 @@ comp_long = pd.DataFrame(
 )
 _render_altair_grouped(
     comp_long,
-    "เดือน",
-    "จำนวนเงิน",
-    "ประเภท",
+    x_col="เดือน",
+    y_col="จำนวนเงิน",
+    series_col="ประเภท",
     domain=["ณ เดือนตรวจสอบ", "ย้อนหลัง"],
     colors=[ACCENT_PRIMARY, ACCENT_TEAL],
-    height=250,
+    title="แนวโน้มชดเชยส่วนต่างรายเดือน (ณ เดือนตรวจสอบ vs ย้อนหลัง)",
+    height=265,
     x_sort=thai_m,
 )
 
@@ -1263,7 +1530,7 @@ if team:
             st.markdown(
                 f"""
                 <div class="lg-staff-card">
-                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                     <div class="lg-staff-name">👤 {_esc(member['name'])}</div>
                     <span class="badge-ok">{member['avg_day']:,} เคส/วัน</span>
                   </div>
