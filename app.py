@@ -33,7 +33,7 @@ st.set_page_config(
 )
 
 DEFAULT_SHEET_URL = (
-    "https://docs.google.com/spreadsheets/d/1rdsFKUVCz3O9v3RSe6E_B6lE9zSUA8TT3e_UprNLMcE/edit?gid=298703508#gid=298703508"
+    "https://docs.google.com/spreadsheets/d/1SpbMKMwqqT3JlUHi4b4WcCndQ-R8BlVIJGf43EARd4Q/edit?gid=548632772#gid=548632772"
 )
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_TEMPLATE_PATH = BASE_DIR / "templates" / "Audit_Present_Soft_Corporate_V2_Prompt(2).pptx"
@@ -590,6 +590,34 @@ st.markdown(
         overflow: hidden !important;
       }
 
+      /* Pre-Export Validation Warning Banners */
+      .lg-alert-err {
+        background: rgba(254, 226, 226, 0.88);
+        backdrop-filter: blur(16px);
+        border: 1px solid rgba(225, 29, 72, 0.45);
+        border-left: 4px solid #E11D48;
+        border-radius: 14px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+        color: #881337;
+        font-size: 0.80rem;
+        line-height: 1.45;
+        box-shadow: 0 6px 18px rgba(225, 29, 72, 0.10);
+      }
+      .lg-alert-warn {
+        background: rgba(254, 243, 199, 0.88);
+        backdrop-filter: blur(16px);
+        border: 1px solid rgba(217, 119, 6, 0.42);
+        border-left: 4px solid #D97706;
+        border-radius: 14px;
+        padding: 10px 14px;
+        margin-bottom: 10px;
+        color: #78350F;
+        font-size: 0.80rem;
+        line-height: 1.45;
+        box-shadow: 0 6px 18px rgba(217, 119, 6, 0.09);
+      }
+
       hr {
         border-color: rgba(154, 52, 18, 0.12) !important;
       }
@@ -867,6 +895,46 @@ def _progress_bars_html(
 
 
 # ---------------------------------------------------------------------------
+# Optional Team Password Gate (active only when APP_PASSWORD is set in Secrets)
+# ---------------------------------------------------------------------------
+def _require_password_if_configured() -> None:
+    try:
+        expected_pw = str(st.secrets.get("APP_PASSWORD", "")).strip()
+    except Exception:
+        expected_pw = ""
+    if not expected_pw:
+        return
+    if st.session_state.get("_audit_auth_ok"):
+        return
+
+    _, mid, _ = st.columns([1.2, 1.6, 1.2])
+    with mid:
+        st.markdown(
+            '''
+            <div class="lg-hero" style="min-height:auto;margin-top:3rem;">
+              <div class="lg-hero-pill"><span class="lg-hero-dot"></span> จำกัดสิทธิ์เฉพาะทีมงานที่เกี่ยวข้อง</div>
+              <div class="lg-hero-title">Audit Monthly Report</div>
+              <div class="lg-hero-meta" style="margin-top:6px;">กรุณากรอกรหัสผ่านของทีมเพื่อเข้าดูข้อมูลและดาวน์โหลดสไลด์ PowerPoint</div>
+            </div>
+            ''',
+            unsafe_allow_html=True,
+        )
+        with st.form("audit_login_form", clear_on_submit=False):
+            pw_in = st.text_input("รหัสผ่านเข้าใช้งาน", type="password", placeholder="กรอกรหัสผ่าน...")
+            submitted = st.form_submit_button("🔓 เข้าสู่ระบบ", type="primary", **BTN_FULL)
+            if submitted:
+                if pw_in == expected_pw:
+                    st.session_state["_audit_auth_ok"] = True
+                    st.rerun()
+                else:
+                    st.error("รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง")
+    st.stop()
+
+
+_require_password_if_configured()
+
+
+# ---------------------------------------------------------------------------
 # Cached Google Sheet Fetcher
 # ---------------------------------------------------------------------------
 @st.cache_data(ttl=120, show_spinner=False)
@@ -1029,14 +1097,48 @@ with col_hero:
         """,
         unsafe_allow_html=True,
     )
+    # Pre-Export Data Readiness & Mismatch Warning Banner
+    mismatch_items = [
+        r for r in readiness_list if ("ไม่ตรง" in str(r["status"]) or "ผิด" in str(r["status"]))
+    ]
+    waiting_items = [
+        r for r in readiness_list
+        if r["status"] not in ("ยอดตรง", "พร้อม") and r not in mismatch_items
+    ]
+    if mismatch_items:
+        names = " • ".join(_esc(r["topic"]) for r in mismatch_items)
+        st.markdown(
+            f'<div class="lg-alert-err">'
+            f'<b>🚨 แจ้งเตือนก่อนดาวน์โหลด: พบยอดไม่ตรง {len(mismatch_items)} หัวข้อ</b><br>'
+            f'{names}<br>'
+            f'<span style="opacity:0.88;">กรุณาตรวจสอบและแก้ไขตัวเลขใน Google Sheet ก่อนนำสไลด์ไปใช้งาน</span>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+    if waiting_items:
+        names = " • ".join(_esc(r["topic"]) for r in waiting_items)
+        st.markdown(
+            f'<div class="lg-alert-warn">'
+            f'<b>⏳ ข้อมูลยังไม่ครบ {len(waiting_items)} หัวข้อ</b><br>'
+            f'{names}'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+
     if template_bytes:
         try:
             pptx_bytes = pptx_engine.generate_pptx_bytes(template_bytes, report)
             yr_be = int(selected_ym.split("-")[0]) + 543
             mo_num = selected_ym.split("-")[1]
             out_name = f"Audit_Monthly_Report_{yr_be}_{mo_num}.pptx"
+            if mismatch_items:
+                dl_label = f"⚠️ ดาวน์โหลด PowerPoint ({report['month_short']}) — พบยอดไม่ตรง {len(mismatch_items)} หัวข้อ"
+            elif waiting_items:
+                dl_label = f"⬇️ ดาวน์โหลด PowerPoint ({report['month_short']}) — ข้อมูลครบ {ok_count}/{total_topics} หัวข้อ"
+            else:
+                dl_label = f"⬇️ ดาวน์โหลด PowerPoint 21 สไลด์ ({report['month_short']})"
             st.download_button(
-                label=f"⬇️ ดาวน์โหลด PowerPoint 21 สไลด์ ({report['month_short']})",
+                label=dl_label,
                 data=pptx_bytes,
                 file_name=out_name,
                 mime="application/vnd.openxmlformats-officedocument.presentationml.presentation",
