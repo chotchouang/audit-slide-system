@@ -22,12 +22,12 @@ from pptx.enum.text import PP_ALIGN
 NS_SVG = "{http://schemas.microsoft.com/office/drawing/2016/SVG/main}svgBlip"
 NS_REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed"
 
-# Exact Soft Corporate Gradient Palettes extracted from template SVGs: (light, mid, dark)
-PAL_SKY = ("#BDE8FC", "#429ED4", "#278AC0")
-PAL_TEAL = ("#93E8D9", "#12B2A0", "#09968B")
-PAL_CORAL = ("#FADDD3", "#EBA18F", "#CB8575")
-PAL_BLUE = ("#B0DFF9", "#4BA7DB", "#2D8FBE")
-PAL_MINT = ("#C5EEE0", "#67CBB2", "#4CB49C")
+# Rose Quartz Warm Glass Gradient Palettes (matched 1-to-1 with Streamlit Theme 05): (light, mid, dark)
+PAL_SKY = ("#FED7AA", "#EA580C", "#C2410C")
+PAL_TEAL = ("#FECDD3", "#E11D48", "#BE123C")
+PAL_CORAL = ("#FDE68A", "#D97706", "#B45309")
+PAL_BLUE = ("#FFEDD5", "#F97316", "#EA580C")
+PAL_MINT = ("#CCFBF1", "#0F766E", "#115E59")
 
 
 # ---------------------------------------------------------------------------
@@ -145,7 +145,7 @@ def make_donut_svg(values: Sequence[float], colors: Sequence[str]) -> str:
         # Empty neutral ring
         return (
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
-            '<circle cx="50" cy="50" r="34.5" fill="none" stroke="#DCE8EE" stroke-width="19"/>'
+            '<circle cx="50" cy="50" r="34.5" fill="none" stroke="#F3DDD2" stroke-width="19"/>'
             "</svg>"
         )
 
@@ -201,11 +201,11 @@ def make_bar_svg(
     # Horizontal gridlines (#D8E8ED, stroke-width 1.35)
     for k in range(grid_intervals + 1):
         gy = view_h - (k / grid_intervals) * view_h
-        parts.append(f'<path d="M0 {gy:.6f}H{view_w:g}" stroke="#D8E8ED" stroke-width="1.35"/>')
+        parts.append(f'<path d="M0 {gy:.6f}H{view_w:g}" stroke="#F3DDD2" stroke-width="1.35"/>')
 
     if draw_shadow_ellipse:
         parts.append(
-            f'<ellipse cx="{view_w/2:g}" cy="{view_h-1:.6f}" rx="{view_w*0.46:g}" ry="8" fill="#C9DFE2" opacity=".46"/>'
+            f'<ellipse cx="{view_w/2:g}" cy="{view_h-1:.6f}" rx="{view_w*0.46:g}" ry="8" fill="#EED2C5" opacity=".46"/>'
         )
 
     n_groups = max(1, len(groups))
@@ -511,7 +511,7 @@ def _update_slide_08(slide, data: Dict[str, Any]) -> None:
     set_text_preserve(slide.shapes[30], fmt_pct(nf_curr / tot * 100.0, 1))
 
     # Donut SVG (shapes[19])
-    replace_svg_on_shape(slide, slide.shapes[19], make_donut_svg([f_curr, nf_curr], ["#12B2A0", "#EBA18F"]))
+    replace_svg_on_shape(slide, slide.shapes[19], make_donut_svg([f_curr, nf_curr], ["#E11D48", "#D97706"]))
 
     # 3m total cards ([32,33], [35,36], [38,39])
     for i in range(3):
@@ -720,7 +720,7 @@ def _update_slide_12(slide, data: Dict[str, Any]) -> None:
     set_text_preserve(slide.shapes[29], fmt_int(e_curr))
     set_text_preserve(slide.shapes[30], fmt_pct(e_curr / tot * 100.0, 1))
 
-    replace_svg_on_shape(slide, slide.shapes[19], make_donut_svg([n_curr, e_curr], ["#12B2A0", "#EBA18F"]))
+    replace_svg_on_shape(slide, slide.shapes[19], make_donut_svg([n_curr, e_curr], ["#E11D48", "#D97706"]))
 
     for i in range(3):
         set_text_preserve(slide.shapes[32 + i * 3], data["three_months_short"][i])
@@ -774,7 +774,7 @@ def _update_slide_14(slide, data: Dict[str, Any]) -> None:
     set_text_preserve(slide.shapes[35], fmt_pct(t_c / tot * 100.0, 1))
 
     replace_svg_on_shape(
-        slide, slide.shapes[19], make_donut_svg([l_c, w_c, t_c], ["#4BA7DB", "#EBA18F", "#67CBB2"])
+        slide, slide.shapes[19], make_donut_svg([l_c, w_c, t_c], ["#F97316", "#D97706", "#0F766E"])
     )
 
     for i in range(3):
